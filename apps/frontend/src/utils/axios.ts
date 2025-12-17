@@ -1,10 +1,14 @@
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import { message } from 'antd';
 import { useUserStore } from '../store/userStore';
-import { BASE_SERVER_URL } from '@/config';
+import { BASE_SERVER_URL, USE_MOCK } from '@/config';
 
 // 公共配置
-const BASE_URL = `${BASE_SERVER_URL}/api`;
+// 当启用 Mock 时，使用相对路径，让请求发送到 Vite 开发服务器（vite-plugin-mock 才能拦截）
+// 当不启用 Mock 时，使用完整的服务器地址
+const BASE_URL = USE_MOCK 
+  ? '/api'  // 相对路径，发送到当前域名（Vite 开发服务器）
+  : `${BASE_SERVER_URL}/api`;  // 完整地址，发送到后端服务器
 
 // 创建 axios 实例的工厂函数
 const createAxiosInstance = (baseURL: string, config?: AxiosRequestConfig): AxiosInstance => {
@@ -32,21 +36,26 @@ const createAxiosInstance = (baseURL: string, config?: AxiosRequestConfig): Axio
   // 响应拦截器：处理 token 过期等错误
   instance.interceptors.response.use(
     (response) => {
-      const payload = response.data as unknown as {
-        title?: string;
-        status?: number;
-        message?: string;
-      };
-      const msg = payload?.message;
-      const statusCode = payload?.status;
-      console.log(statusCode, 'statusCode');
+      try {
+        const payload = response.data as unknown as {
+          title?: string;
+          status?: number;
+          code?: number;
+          message?: string;
+        };
+        const msg = payload?.message;
+        // 兼容不同的响应格式：status 或 code
+        const statusCode = payload?.status ?? payload?.code;
 
-      if (msg) {
-        if (statusCode! >= 200 || statusCode! < 300) {
+        // 只在有消息且状态码在成功范围内时显示
+        if (msg && statusCode && statusCode >= 200 && statusCode < 300) {
           message.success(msg);
-        } else {
+        } else if (msg && statusCode && statusCode >= 300) {
           message.info(msg);
         }
+      } catch (error) {
+        // 静默处理，避免拦截器错误导致页面崩溃
+        console.warn('Response interceptor error:', error);
       }
       return response;
     },

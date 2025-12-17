@@ -25,7 +25,22 @@ import { ConfigProvider } from 'antd';
 import { themeTokens } from '@/theme/theme';
 import DemoWebSocketPage from './pages/demo/DemoWebSocketPage.tsx';
 
-createRoot(document.getElementById('root')!).render(
+// 全局错误处理
+window.addEventListener('error', (event) => {
+  console.error('Global error:', event.error);
+});
+
+window.addEventListener('unhandledrejection', (event) => {
+  console.error('Unhandled promise rejection:', event.reason);
+});
+
+// 确保 root 元素存在
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error('Root element not found');
+}
+
+createRoot(rootElement).render(
   <StrictMode>
     <ConfigProvider theme={themeTokens}>
       <BrowserRouter>

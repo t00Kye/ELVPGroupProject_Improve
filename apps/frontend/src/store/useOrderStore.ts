@@ -48,8 +48,10 @@ export const useOrderStore = create<OrderStore>((set, get) => ({
         const res = await axiosInstance.post<OrderListResponse>('/orders/list', requestBody);
 
         // 根据后端返回的数据结构：data 是 OrderItem[] 数组
-        const orders = res.data.data || [];
-        const total = res.data.total || orders.length; // 如果后端没有返回总数，使用当前数组长度
+        // 确保 data 是数组，防止数据结构不匹配导致错误
+        const responseData = res.data?.data;
+        const orders = Array.isArray(responseData) ? responseData : [];
+        const total = res.data?.total ?? orders.length; // 如果后端没有返回总数，使用当前数组长度
 
         set({
           orders,
